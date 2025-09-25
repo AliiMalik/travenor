@@ -1,7 +1,10 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:travel_app/screens/intro_one.dart';
 import 'package:travel_app/screens/intro_three.dart';
 import 'package:travel_app/screens/intro_two.dart';
+import 'package:travel_app/screens/screen_changer.dart';
+import 'package:travel_app/screens/sign_in.dart';
 import 'package:travel_app/widgets/next_btn.dart';
 
 class IntroPage extends StatefulWidget {
@@ -14,6 +17,30 @@ class IntroPage extends StatefulWidget {
 class _IntroPageState extends State<IntroPage> {
   PageController _controller = PageController();
   int currPage = 0;
+
+  void _checkAuthState() async {
+    User? user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      print('User is currently signed out!');
+      return;
+    } else {
+      await Future.delayed(Duration(milliseconds: 500));
+      if (mounted) {
+        Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ScreenChanger(),
+            ));
+      }
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _checkAuthState();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +111,16 @@ class _IntroPageState extends State<IntroPage> {
           SizedBox(
             height: 15,
           ),
-          NextBtn(text: 'Get Started'),
+          NextBtn(
+            text: 'Get Started',
+            onPress: () {
+              Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => SignIn(),
+                  ));
+            },
+          ),
           SizedBox(
             height: 10,
           )

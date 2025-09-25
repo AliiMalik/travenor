@@ -1,4 +1,10 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_database/firebase_database.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:travel_app/screens/screen_changer.dart';
+import 'package:travel_app/screens/sign_up.dart';
 import 'package:travel_app/widgets/mytextfield.dart';
 import 'package:travel_app/widgets/mytextfield_pass.dart';
 import 'package:travel_app/widgets/next_btn.dart';
@@ -13,6 +19,104 @@ class SignIn extends StatefulWidget {
 class _SignInState extends State<SignIn> {
   TextEditingController emailController = TextEditingController();
   TextEditingController passwordController = TextEditingController();
+
+  String getEmail() {
+    return emailController.text.toString().trim();
+  }
+
+  String getPassword() {
+    return passwordController.text.toString().trim();
+  }
+
+  Future signIn() async {
+    if (getEmail().isEmpty || getPassword().isEmpty) {
+      showSnackbar(context, "Please fill in all fields");
+      return;
+    }
+
+    try {
+      final userCredential =
+          await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: getEmail(),
+        password: getPassword(),
+      );
+
+      final user = userCredential.user;
+      print(' Login successful: ${user?.uid}');
+      showSnackbar(context, "Login successful!");
+
+      Navigator.pushReplacement(
+          context, MaterialPageRoute(builder: (context) => ScreenChanger()));
+    } on FirebaseAuthException catch (e) {
+      print(' Firebase Auth Error: ${e.code} - ${e.message}');
+
+      if (e.code == 'user-not-found') {
+        showSnackbar(context, "No user found with this email address");
+      } else if (e.code == 'wrong-password') {
+        showSnackbar(context, "Incorrect password");
+      } else if (e.code == 'invalid-email') {
+        showSnackbar(context, "Invalid email address");
+      } else if (e.code == 'user-disabled') {
+        showSnackbar(context, "This account has been disabled");
+      } else if (e.code == 'too-many-requests') {
+        showSnackbar(context, "Too many attempts. Please try again later");
+      } else {
+        showSnackbar(context, "Login failed: ${e.message}");
+      }
+    } catch (e) {
+      print(' General Error during sign in: $e');
+      showSnackbar(context, "An error occurred. Please try again");
+    }
+
+    final DatabaseReference = FirebaseDatabase.instanceFor(
+        app: Firebase.app(),
+        databaseURL:
+            "https://travenor-9f2f5-default-rtdb.asia-southeast1.firebasedatabase.app");
+  }
+
+  void showSnackbar(BuildContext context, String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Container(
+          height: 60,
+          child: Row(
+            children: [
+              Icon(
+                Icons.info_outline,
+                color: Colors.white,
+                size: 20,
+              ),
+              SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  message,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        backgroundColor: Colors.blue.withOpacity(0.9),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        margin: EdgeInsets.only(
+          top: MediaQuery.of(context).padding.top + 10,
+          left: 16,
+          right: 16,
+          bottom: MediaQuery.of(context).size.height -
+              (MediaQuery.of(context).padding.top + 170),
+        ),
+        elevation: 6,
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,11 +147,16 @@ class _SignInState extends State<SignIn> {
                     borderRadius: BorderRadius.circular(100),
                     color: Color(0xfff7f7f9),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 13),
-                    child: Icon(
-                      Icons.arrow_back_ios_new,
-                      size: 15,
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.pop(context);
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 13),
+                      child: Icon(
+                        Icons.arrow_back_ios_new,
+                        size: 15,
+                      ),
                     ),
                   ),
                 ),
@@ -95,7 +204,22 @@ class _SignInState extends State<SignIn> {
             SizedBox(
               height: 30,
             ),
-            NextBtn(text: "Sign In"),
+            NextBtn(
+                text: "Sign In",
+                onPress: () async {
+                  await signIn().then((user) {
+                    if (user != null) {
+                      showSnackbar(context,
+                          "${user.toString()} Signed In Successfully!");
+                      Navigator.pushAndRemoveUntil(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => ScreenChanger(),
+                          ),
+                          (route) => false);
+                    }
+                  });
+                }),
             SizedBox(
               height: 20,
             ),
@@ -108,6 +232,16 @@ class _SignInState extends State<SignIn> {
                       fontWeight: FontWeight.w400),
                   children: [
                     TextSpan(
+                        recognizer: () {
+                          var recognizer = TapGestureRecognizer();
+                          recognizer.onTap = () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (context) => SignUp()),
+                            );
+                          };
+                          return recognizer;
+                        }(),
                         text: " Sign up",
                         style: TextStyle(
                           color: Colors.blue,
@@ -128,21 +262,18 @@ class _SignInState extends State<SignIn> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                SizedBox(
-                  width: 15,
-                ),
-                Image.asset('assets/images/facebook.png'),
-                SizedBox(
-                  width: 15,
-                ),
-                Image.asset('assets/images/insta.png'),
-                SizedBox(
-                  width: 15,
-                ),
-                Image.asset('assets/images/twitter.png'),
-                SizedBox(
-                  width: 15,
-                ),
+                InkWell(
+                    onTap: () => showSnackbar(context, "Coming Soon!"),
+                    child: SizedBox(
+                        height: 50,
+                        width: 50,
+                        child: ClipRRect(
+                          borderRadius: BorderRadiusGeometry.circular(100),
+                          child: Image.asset(
+                            'assets/images/google.png',
+                            fit: BoxFit.cover,
+                          ),
+                        ))),
               ],
             )
           ],

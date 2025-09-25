@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "180001016881",
+    "project_id": "travenor-9f2f5",
+    "storage_bucket": "travenor-9f2f5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:180001016881:android:1a2f0ddd6494970c691910",
+        "android_client_info": {
+          "package_name": "com.example.travenor"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAPc5FEhcr5FwG-NBkGbxHwE6RaxtBPXeg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
